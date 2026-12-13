@@ -92,10 +92,12 @@ Ele:
 
 1. instala o `cloudflared`;
 2. abre SSH em `ssh.ivandev.cloud` via Cloudflare Access/Tunnel;
-3. entra nas pastas dos dois repositórios no servidor;
-4. atualiza cada repositório para `origin/main`;
+3. entra na pasta deste repositório no servidor;
+4. atualiza o repositório para `origin/main`;
 5. garante a network `storager-net`;
-6. executa `docker compose up -d --build` em cada repositório.
+6. executa `docker compose up -d --build`.
+
+Cada repositório possui seu próprio workflow e faz deploy apenas de si mesmo.
 
 ### Pré-requisitos no servidor
 
@@ -119,9 +121,8 @@ Ele:
 
 | Nome | Padrão |
 |---|---|
-| `DEPLOY_HOST` | `ssh.ivandev.cloud` |
-| `DEPLOY_BACKEND_PATH` | `/opt/storager/back-in-go` |
-| `DEPLOY_FRONTEND_PATH` | `/opt/storager/frontend` |
+| `DEPLOY_HOST` | Obrigatória. Ex.: `ssh.ivandev.cloud` |
+| `DEPLOY_PATH` | Obrigatória. Ex.: `/opt/storager/back-in-go` |
 | `DEPLOY_NETWORK` | `storager-net` |
 
 ## Estrutura

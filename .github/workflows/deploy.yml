@@ -19,9 +19,8 @@ jobs:
     timeout-minutes: 30
 
     env:
-      SSH_HOST: ${{ vars.DEPLOY_HOST || 'ssh.ivandev.cloud' }}
-      DEPLOY_BACKEND_PATH: ${{ vars.DEPLOY_BACKEND_PATH || '/opt/storager/back-in-go' }}
-      DEPLOY_FRONTEND_PATH: ${{ vars.DEPLOY_FRONTEND_PATH || '/opt/storager/frontend' }}
+      SSH_HOST: ${{ vars.DEPLOY_HOST }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
       DEPLOY_NETWORK: ${{ vars.DEPLOY_NETWORK || 'storager-net' }}
 
     steps:
@@ -31,11 +30,13 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
         run: |
           missing=0
-          for name in SSH_USER SSH_PRIVATE_KEY CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET; do
+          for name in SSH_USER SSH_PRIVATE_KEY CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET DEPLOY_HOST DEPLOY_PATH; do
             if [ -z "${!name}" ]; then
-              echo "::error::$name não configurado nos secrets do repositório."
+              echo "::error::$name não configurado nos secrets/variables do repositório."
               missing=1
             fi
           done
@@ -84,7 +85,7 @@ jobs:
           ssh "${SSH_OPTS[@]}" "${SSH_USER}@${SSH_HOST}" bash -s <<EOF
           set -euo pipefail
 
-          # Serializa deploys disparados pelos dois repositórios.
+          # Serializa deploys simultâneos dos repositórios.
           exec 9>/tmp/storager-deploy.lock
           flock 9
 
@@ -92,14 +93,12 @@ jobs:
             || docker network create "${DEPLOY_NETWORK}" >/dev/null 2>&1 \
             || true
 
-          for repo in "${DEPLOY_BACKEND_PATH}" "${DEPLOY_FRONTEND_PATH}"; do
-            echo "==> Deploying \$repo"
-            cd "\$repo"
-            git fetch --prune origin main
-            git reset --hard origin/main
-            docker compose up -d --build
-            docker compose ps
-          done
+          echo "==> Deploying ${DEPLOY_PATH}"
+          cd "${DEPLOY_PATH}"
+          git fetch --prune origin main
+          git reset --hard origin/main
+          docker compose up -d --build
+          docker compose ps
 
           docker image prune -f >/dev/null
           EOF
