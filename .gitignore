@@ -1,0 +1,29 @@
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Banco de dados local e artefatos de runtime
+*.db
+*.db-shm
+*.db-wal
+*.db-lock
+data.db
+tmp/
+tmp
+server
+coverage.out
+
+# Binários e builds
+bin/
+dist/
+out/
+
+# IDEs / sistema
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

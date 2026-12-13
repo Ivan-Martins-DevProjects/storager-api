@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+data.db
+*.db
+*.db-shm
+*.db-wal
+*.db-lock
+tmp
+tmp/
+server
+coverage.out
+*.log
+README.md

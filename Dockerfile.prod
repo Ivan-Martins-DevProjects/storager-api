@@ -1,0 +1,41 @@
+# Produção — backend Storager (Go)
+#
+# Build:
+#   docker build -f Dockerfile.prod -t storager-backend .
+#
+# Execução (SQLite persistido em volume):
+#   docker run --rm -p 8080:8080 --env-file .env \
+#     -v storager_data:/data storager-backend
+#
+# Defina DATABASE_PATH=/data/data.db no ambiente de produção.
+
+FROM golang:1.27-alpine AS build
+
+RUN apk add --no-cache build-base
+
+WORKDIR /src
+
+COPY go.mod go.sum ./
+RUN go mod download
+
+COPY . .
+
+RUN go build -trimpath -ldflags="-s -w" -o /out/server ./cmd/main.go
+
+FROM alpine:3.22
+
+RUN apk add --no-cache ca-certificates tzdata
+
+WORKDIR /app
+
+COPY --from=build /out/server ./server
+
+ENV PORT=8080 \
+    GIN_MODE=release \
+    DATABASE_PATH=/data/data.db
+
+EXPOSE 8080
+
+VOLUME ["/data"]
+
+ENTRYPOINT ["./server"]
