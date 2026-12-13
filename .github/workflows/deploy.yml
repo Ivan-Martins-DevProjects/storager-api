@@ -81,6 +81,9 @@ jobs:
             -o "StrictHostKeyChecking=${SSH_STRICT_HOST_KEY_CHECKING}"
             -o "UserKnownHostsFile=${HOME}/.ssh/known_hosts"
             -o "ConnectTimeout=30"
+            -o "IdentitiesOnly=yes"
+            -o "BatchMode=yes"
+            -o "PreferredAuthentications=publickey"
             -i "${HOME}/.ssh/id_ed25519"
           )
 
