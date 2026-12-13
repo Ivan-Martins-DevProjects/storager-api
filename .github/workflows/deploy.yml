@@ -16,6 +16,7 @@ jobs:
   deploy:
     name: Deploy via Cloudflare Tunnel
     runs-on: ubuntu-latest
+    environment: Cloudflare-SSH
     timeout-minutes: 30
 
     env:
