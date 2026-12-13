@@ -75,13 +75,13 @@ volume `/data` e `GIN_MODE=release`.
 O `docker-compose.yml` usa uma network externa compartilhada com o frontend:
 
 ```bash
-docker network create storager-net
 cp .env.example .env   # ajuste HASH_SECRET, Brevo e FRONTEND_URL
-docker compose up -d --build
+./start.sh
 ```
 
-O backend fica acessível como `backend:8080` dentro da network e não publica
-porta no host. O SQLite fica no volume nomeado `storager_data`.
+O `start.sh` garante a network compartilhada e executa `docker compose up -d
+--build`. O backend fica acessível como `backend:8080` dentro da network e não
+publica porta no host. O SQLite fica no volume nomeado `storager_data`.
 
 ## CI/CD
 
@@ -94,8 +94,8 @@ Ele:
 2. abre SSH em `ssh.ivandev.cloud` via Cloudflare Access/Tunnel;
 3. entra na pasta deste repositório no servidor;
 4. atualiza o repositório para `origin/main`;
-5. garante a network `storager-net`;
-6. executa `docker compose up -d --build`.
+5. entra no diretório e executa `./start.sh`, que garante a network e roda
+   `docker compose up -d --build`.
 
 Cada repositório possui seu próprio workflow e faz deploy apenas de si mesmo.
 

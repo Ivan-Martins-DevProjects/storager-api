@@ -94,16 +94,10 @@ jobs:
           exec 9>/tmp/storager-deploy.lock
           flock 9
 
-          docker network inspect "${DEPLOY_NETWORK}" >/dev/null 2>&1 \
-            || docker network create "${DEPLOY_NETWORK}" >/dev/null 2>&1 \
-            || true
-
           echo "==> Deploying ${DEPLOY_PATH}"
           cd "${DEPLOY_PATH}"
           git fetch --prune origin main
           git reset --hard origin/main
-          docker compose up -d --build
-          docker compose ps
 
-          docker image prune -f >/dev/null
+          DEPLOY_NETWORK="${DEPLOY_NETWORK}" bash ./start.sh
           EOF
