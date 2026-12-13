@@ -83,6 +83,47 @@ docker compose up -d --build
 O backend fica acessível como `backend:8080` dentro da network e não publica
 porta no host. O SQLite fica no volume nomeado `storager_data`.
 
+## CI/CD
+
+O workflow `.github/workflows/deploy.yml` executa em pushes para `main` e também
+pode ser disparado manualmente.
+
+Ele:
+
+1. instala o `cloudflared`;
+2. abre SSH em `ssh.ivandev.cloud` via Cloudflare Access/Tunnel;
+3. entra nas pastas dos dois repositórios no servidor;
+4. atualiza cada repositório para `origin/main`;
+5. garante a network `storager-net`;
+6. executa `docker compose up -d --build` em cada repositório.
+
+### Pré-requisitos no servidor
+
+- repositórios clonados nos caminhos configurados;
+- `git`, Docker, Docker Compose e `flock` instalados;
+- usuário SSH com acesso ao Docker;
+- túnel Cloudflare configurado para SSH em `ssh.ivandev.cloud`;
+- service token do Cloudflare Access autorizado na aplicação SSH.
+
+### Secrets do GitHub
+
+| Nome | Descrição |
+|---|---|
+| `SSH_USER` | Usuário SSH do servidor. |
+| `SSH_PRIVATE_KEY` | Chave privada SSH usada pelo deploy. |
+| `SSH_KNOWN_HOSTS` | Opcional: host key do servidor para validação estrita. |
+| `CF_ACCESS_CLIENT_ID` | Client ID do service token do Cloudflare Access. |
+| `CF_ACCESS_CLIENT_SECRET` | Client Secret do service token. |
+
+### Variables do GitHub
+
+| Nome | Padrão |
+|---|---|
+| `DEPLOY_HOST` | `ssh.ivandev.cloud` |
+| `DEPLOY_BACKEND_PATH` | `/opt/storager/back-in-go` |
+| `DEPLOY_FRONTEND_PATH` | `/opt/storager/frontend` |
+| `DEPLOY_NETWORK` | `storager-net` |
+
 ## Estrutura
 
 ```text

@@ -1,0 +1,105 @@
+name: Deploy production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy via Cloudflare Tunnel
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      SSH_HOST: ${{ vars.DEPLOY_HOST || 'ssh.ivandev.cloud' }}
+      DEPLOY_BACKEND_PATH: ${{ vars.DEPLOY_BACKEND_PATH || '/opt/storager/back-in-go' }}
+      DEPLOY_FRONTEND_PATH: ${{ vars.DEPLOY_FRONTEND_PATH || '/opt/storager/frontend' }}
+      DEPLOY_NETWORK: ${{ vars.DEPLOY_NETWORK || 'storager-net' }}
+
+    steps:
+      - name: Validate deployment secrets
+        env:
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          missing=0
+          for name in SSH_USER SSH_PRIVATE_KEY CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name não configurado nos secrets do repositório."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Install cloudflared
+        run: |
+          curl -fsSL -o /tmp/cloudflared \
+            https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          sudo install -m 0755 /tmp/cloudflared /usr/local/bin/cloudflared
+          cloudflared --version
+
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
+          chmod 600 "$HOME/.ssh/id_ed25519"
+
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+            chmod 600 "$HOME/.ssh/known_hosts"
+            echo "SSH_STRICT_HOST_KEY_CHECKING=yes" >> "$GITHUB_ENV"
+          else
+            : > "$HOME/.ssh/known_hosts"
+            chmod 600 "$HOME/.ssh/known_hosts"
+            echo "SSH_STRICT_HOST_KEY_CHECKING=accept-new" >> "$GITHUB_ENV"
+          fi
+
+      - name: Deploy via Cloudflare Tunnel
+        env:
+          SSH_USER: ${{ secrets.SSH_USER }}
+          TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          SSH_OPTS=(
+            -o "ProxyCommand=cloudflared access ssh --hostname %h"
+            -o "StrictHostKeyChecking=${SSH_STRICT_HOST_KEY_CHECKING}"
+            -o "UserKnownHostsFile=${HOME}/.ssh/known_hosts"
+            -o "ConnectTimeout=30"
+            -i "${HOME}/.ssh/id_ed25519"
+          )
+
+          ssh "${SSH_OPTS[@]}" "${SSH_USER}@${SSH_HOST}" bash -s <<EOF
+          set -euo pipefail
+
+          # Serializa deploys disparados pelos dois repositórios.
+          exec 9>/tmp/storager-deploy.lock
+          flock 9
+
+          docker network inspect "${DEPLOY_NETWORK}" >/dev/null 2>&1 \
+            || docker network create "${DEPLOY_NETWORK}" >/dev/null 2>&1 \
+            || true
+
+          for repo in "${DEPLOY_BACKEND_PATH}" "${DEPLOY_FRONTEND_PATH}"; do
+            echo "==> Deploying \$repo"
+            cd "\$repo"
+            git fetch --prune origin main
+            git reset --hard origin/main
+            docker compose up -d --build
+            docker compose ps
+          done
+
+          docker image prune -f >/dev/null
+          EOF
