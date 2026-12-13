@@ -21,7 +21,7 @@ jobs:
     env:
       SSH_HOST: ${{ vars.DEPLOY_HOST }}
       DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
-      DEPLOY_NETWORK: ${{ vars.DEPLOY_NETWORK || 'storager-net' }}
+      DEPLOY_NETWORK: ${{ vars.DEPLOY_NETWORK }}
 
     steps:
       - name: Validate deployment secrets
@@ -32,9 +32,10 @@ jobs:
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
           DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          DEPLOY_NETWORK: ${{ vars.DEPLOY_NETWORK }}
         run: |
           missing=0
-          for name in SSH_USER SSH_PRIVATE_KEY CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET DEPLOY_HOST DEPLOY_PATH; do
+          for name in SSH_USER SSH_PRIVATE_KEY CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET DEPLOY_HOST DEPLOY_PATH DEPLOY_NETWORK; do
             if [ -z "${!name}" ]; then
               echo "::error::$name não configurado nos secrets/variables do repositório."
               missing=1
