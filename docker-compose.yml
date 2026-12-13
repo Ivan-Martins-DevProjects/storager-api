@@ -1,0 +1,47 @@
+# Produção — backend Storager
+#
+# A network é compartilhada com o frontend e deve existir previamente:
+#   docker network create storager-net
+#
+# Subida:
+#   cp .env.example .env   # ajuste HASH_SECRET, Brevo e FRONTEND_URL
+#   docker compose up -d --build
+
+name: storager-backend
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    container_name: storager-backend
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    environment:
+      PORT: 8080
+      GIN_MODE: release
+      DATABASE_PATH: /data/data.db
+
+    volumes:
+      - storager_data:/data
+
+    # A API fica acessível apenas dentro da network compartilhada.
+    expose:
+      - "8080"
+
+    networks:
+      storager-net:
+        aliases:
+          - backend
+
+volumes:
+  storager_data:
+    name: storager_data
+
+networks:
+  storager-net:
+    external: true
+    name: storager-net

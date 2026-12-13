@@ -70,6 +70,19 @@ docker run --rm -p 8080:8080 --env-file .env \
 Em produção, use `DATABASE_PATH=/data/data.db` para persistir o SQLite no
 volume `/data` e `GIN_MODE=release`.
 
+### Compose de produção
+
+O `docker-compose.yml` usa uma network externa compartilhada com o frontend:
+
+```bash
+docker network create storager-net
+cp .env.example .env   # ajuste HASH_SECRET, Brevo e FRONTEND_URL
+docker compose up -d --build
+```
+
+O backend fica acessível como `backend:8080` dentro da network e não publica
+porta no host. O SQLite fica no volume nomeado `storager_data`.
+
 ## Estrutura
 
 ```text
