@@ -62,11 +62,13 @@ docker run --rm -p 8080:8080 --env-file .env -v "$PWD:/app" storager-backend-dev
 ```bash
 docker build -f Dockerfile.prod -t storager-backend .
 docker run --rm -p 8080:8080 --env-file .env \
+  -e GIN_MODE=release \
+  -e DATABASE_PATH=/data/data.db \
   -v storager_data:/data storager-backend
 ```
 
 Em produção, use `DATABASE_PATH=/data/data.db` para persistir o SQLite no
-volume `/data`.
+volume `/data` e `GIN_MODE=release`.
 
 ## Estrutura
 
