@@ -20,6 +20,7 @@ type UserAdminService interface {
 	Create(input dto.CreateUserAdminRequest, organizationID uuid.UUID) error
 	Update(idString string, input dto.UpdateUserAdminRequest, organizationID uuid.UUID) error
 	Delete(idString, currentUserID string, organizationID uuid.UUID) error
+	ResetTutorials(idString string, organizationID uuid.UUID) error
 
 	ListGroups(organizationID uuid.UUID) (*ListRoleGroupsResponse, error)
 	CreateGroup(input dto.CreateRoleGroupRequest, organizationID uuid.UUID) error
@@ -28,20 +29,23 @@ type UserAdminService interface {
 }
 
 type userAdminService struct {
-	userRepo  repository.UserRepository
-	roleRepo  repository.RoleRepository
-	groupRepo repository.RoleGroupRepository
+	userRepo     repository.UserRepository
+	roleRepo     repository.RoleRepository
+	groupRepo    repository.RoleGroupRepository
+	tutorialRepo repository.TutorialRepository
 }
 
 func NewUserAdminService(
 	userRepo repository.UserRepository,
 	roleRepo repository.RoleRepository,
 	groupRepo repository.RoleGroupRepository,
+	tutorialRepo repository.TutorialRepository,
 ) UserAdminService {
 	return &userAdminService{
-		userRepo:  userRepo,
-		roleRepo:  roleRepo,
-		groupRepo: groupRepo,
+		userRepo:     userRepo,
+		roleRepo:     roleRepo,
+		groupRepo:    groupRepo,
+		tutorialRepo: tutorialRepo,
 	}
 }
 
@@ -272,6 +276,19 @@ func (s *userAdminService) Delete(idString, currentUserID string, organizationID
 	}
 
 	return s.userRepo.Delete(id, organizationID)
+}
+
+func (s *userAdminService) ResetTutorials(idString string, organizationID uuid.UUID) error {
+	id, err := uuid.Parse(idString)
+	if err != nil {
+		return apperror.BadRequest("ID do usuário inválido", err)
+	}
+
+	if _, err := s.userRepo.FindByID(id, organizationID); err != nil {
+		return err
+	}
+
+	return s.tutorialRepo.ResetForUser(id)
 }
 
 func (s *userAdminService) ListGroups(organizationID uuid.UUID) (*ListRoleGroupsResponse, error) {

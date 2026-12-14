@@ -122,6 +122,21 @@ func (h *UserAdminHandler) Delete(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
+func (h *UserAdminHandler) ResetTutorials(c *gin.Context) {
+	organizationID, err := organizationIDFromContext(c)
+	if err != nil {
+		c.Error(err)
+		return
+	}
+
+	if err := h.userAdminService.ResetTutorials(c.Param("id"), organizationID); err != nil {
+		c.Error(err)
+		return
+	}
+
+	c.Status(http.StatusNoContent)
+}
+
 func (h *UserAdminHandler) ListGroups(c *gin.Context) {
 	organizationID, err := organizationIDFromContext(c)
 	if err != nil {

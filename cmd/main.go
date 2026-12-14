@@ -78,7 +78,7 @@ func main() {
 	roleMiddleware := middleware.NewRoleHandler([]byte(hashSecret), roleRepository)
 
 	// User Admin Resources
-	userAdminService := service.NewUserAdminService(userRepository, roleRepository, roleGroupRepo)
+	userAdminService := service.NewUserAdminService(userRepository, roleRepository, roleGroupRepo, tutorialRepository)
 	userAdminHandler := handler.NewUserAdminHandler(userAdminService)
 
 	organizationService := service.NewOrganizationService(organizationRepository, userRepository)
@@ -150,6 +150,7 @@ func main() {
 		usersUpdate.Use(roleMiddleware.Handle("user-update"))
 		{
 			usersUpdate.PUT("/:id", userAdminHandler.Update)
+			usersUpdate.PATCH("/:id/tutorials/reset", userAdminHandler.ResetTutorials)
 		}
 		usersDelete := users.Group("")
 		usersDelete.Use(roleMiddleware.Handle("user-delete"))
