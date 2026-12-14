@@ -180,6 +180,16 @@ func (m *MockTutorialRepository) UpdateStatus(userID uuid.UUID, tutorialID strin
 	return errors.New("tutorial não encontrado")
 }
 
+func (m *MockTutorialRepository) ResetForUser(userID uuid.UUID) error {
+	for i := range m.tutorials {
+		if m.tutorials[i].UserID == userID {
+			m.tutorials[i].Status = domain.TutorialStatusPending
+		}
+	}
+
+	return nil
+}
+
 type MockRoleRepository struct{}
 
 func (m *MockRoleRepository) FindByName(roleName string) (uuid.UUID, error) {

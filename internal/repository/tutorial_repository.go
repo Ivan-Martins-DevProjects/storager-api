@@ -13,6 +13,7 @@ type TutorialRepository interface {
 	EnsureForUser(userID uuid.UUID) error
 	FindByUserID(userID uuid.UUID) ([]domain.Tutorial, error)
 	UpdateStatus(userID uuid.UUID, tutorialID string, status string) error
+	ResetForUser(userID uuid.UUID) error
 }
 
 type tutorialRepository struct {
@@ -71,6 +72,19 @@ func (r *tutorialRepository) UpdateStatus(userID uuid.UUID, tutorialID string, s
 
 	if result.RowsAffected == 0 {
 		return apperror.NotFound("Tutorial não encontrado para o usuário", nil)
+	}
+
+	return nil
+}
+
+func (r *tutorialRepository) ResetForUser(userID uuid.UUID) error {
+	result := r.db.
+		Model(&domain.Tutorial{}).
+		Where("user_id = ?", userID).
+		Update("status", domain.TutorialStatusPending)
+
+	if result.Error != nil {
+		return apperror.InternalServerError("Erro ao redefinir tutoriais do usuário", result.Error)
 	}
 
 	return nil
